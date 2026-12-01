@@ -299,6 +299,15 @@
   }
 
   async function activateHostAudio() {
+    // Synchronously unlock HTMLAudioElement inside the user gesture for Android 12
+    try {
+      ttsAudio.src =
+        'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+      await ttsAudio.play();
+    } catch {
+      // Ignore unlock error; we will still try cloud/device TTS
+    }
+
     await ensureAudioContext();
     audioEnabled = true;
     audioBanner.classList.add('active');
