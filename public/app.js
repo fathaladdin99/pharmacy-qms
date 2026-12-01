@@ -45,6 +45,8 @@
     liveC3.textContent = state.counters[3]?.currentNumber || '—';
   }
 
+  let transport = null;
+
   async function callNumber(numStr) {
     const cleaned = String(numStr || '').trim().toUpperCase();
     if (!cleaned) {
@@ -55,21 +57,12 @@
 
     callBtn.disabled = true;
     try {
-      const res = await fetch('/api/call', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ counter: selectedCounter, number: cleaned }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || 'Failed to call number', 'error');
-        return;
-      }
+      const call = await transport.sendCall(selectedCounter, cleaned);
       const label = selectedCounter === 2 ? 'Kaunter 2 Farmasi' : 'Kaunter 3 Farmasi';
-      showToast(`Called #${data.call.number} → ${label}`, 'success');
+      showToast(`Called #${call.number} → ${label}`, 'success');
       numberInput.value = '';
-    } catch {
-      showToast('Network error. Check Wi-Fi connection.', 'error');
+    } catch (err) {
+      showToast(err.message || 'Failed to call number', 'error');
     } finally {
       callBtn.disabled = false;
     }
@@ -129,29 +122,24 @@
     }
   });
 
-  function connectSSE() {
-    const es = new EventSource('/api/events');
-    es.addEventListener('open', () => {
-      connPill.className = 'status-pill connected';
-      connText.textContent = 'Connected';
+  function connectTransport() {
+    transport = window.QmsTransport.connect({
+      onStatus(connected) {
+        connPill.className = connected ? 'status-pill connected' : 'status-pill disconnected';
+        connText.textContent = connected ? 'Connected' : 'Reconnecting...';
+      },
+      onInit(state) {
+        renderLiveState(state);
+      },
+      onCall(payload) {
+        renderLiveState(payload.state);
+      },
+      onClear(payload) {
+        renderLiveState(payload.state);
+      },
     });
-    es.addEventListener('init', (e) => {
-      renderLiveState(JSON.parse(e.data));
-    });
-    es.addEventListener('call', (e) => {
-      const payload = JSON.parse(e.data);
-      renderLiveState(payload.state);
-    });
-    es.addEventListener('clear', (e) => {
-      const payload = JSON.parse(e.data);
-      renderLiveState(payload.state);
-    });
-    es.onerror = () => {
-      connPill.className = 'status-pill disconnected';
-      connText.textContent = 'Reconnecting...';
-    };
   }
 
   setCounter(selectedCounter);
-  connectSSE();
+  connectTransport();
 })();

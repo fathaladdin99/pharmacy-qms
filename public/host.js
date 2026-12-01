@@ -22,12 +22,14 @@
   const digitModeSelect = document.getElementById('digitModeSelect');
   const repeatSelect = document.getElementById('repeatSelect');
   const voiceSelect = document.getElementById('voiceSelect');
+  const voiceHint = document.getElementById('voiceHint');
   const rateRange = document.getElementById('rateRange');
   const rateVal = document.getElementById('rateVal');
 
   let audioCtx = null;
   let audioEnabled = false;
   let wakeLock = null;
+  let transport = null;
   const audioQueue = [];
   let isSpeaking = false;
 
@@ -47,18 +49,49 @@
     localStorage.setItem('qms_rate', rateRange.value);
   });
 
+  function isMalayVoice(v) {
+    const lang = (v.lang || '').toLowerCase();
+    const name = (v.name || '').toLowerCase();
+    return (
+      lang === 'ms-my' ||
+      lang === 'ms_my' ||
+      lang.startsWith('ms') ||
+      name.includes('malay') ||
+      name.includes('malaysia') ||
+      name.includes('yasmin') ||
+      name.includes('osman')
+    );
+  }
+
   function populateVoices() {
     if (!('speechSynthesis' in window)) return;
     const voices = window.speechSynthesis.getVoices();
     const saved = localStorage.getItem('qms_voice') || '';
-    voiceSelect.innerHTML = '<option value="">Auto (Best match)</option>';
-    voices.forEach((v) => {
+
+    const malayVoices = voices.filter(isMalayVoice);
+    const otherVoices = voices.filter((v) => !isMalayVoice(v));
+    const sorted = [...malayVoices, ...otherVoices];
+
+    voiceSelect.innerHTML = '<option value="">Auto (Malay Malaysia ms-MY)</option>';
+    sorted.forEach((v) => {
       const opt = document.createElement('option');
       opt.value = v.name;
-      opt.textContent = `${v.name} (${v.lang})`;
+      const star = isMalayVoice(v) ? '★ ' : '';
+      opt.textContent = `${star}${v.name} (${v.lang})`;
       if (v.name === saved) opt.selected = true;
       voiceSelect.appendChild(opt);
     });
+
+    if (voiceHint) {
+      if (malayVoices.length > 0) {
+        voiceHint.textContent = `Malaysian voice ready: ${malayVoices[0].name}`;
+        voiceHint.style.color = '#15803d';
+      } else {
+        voiceHint.textContent =
+          'No Malaysian (ms-MY) voice found on this browser. Tip: Open in Microsoft Edge for free Malaysian Female (Yasmin) & Male (Osman) voices, or install Bahasa Melayu (Malaysia) in Android TTS settings.';
+        voiceHint.style.color = '#b45309';
+      }
+    }
   }
 
   if ('speechSynthesis' in window) {
@@ -161,13 +194,14 @@
       const exact = voices.find((v) => v.name === chosenName);
       if (exact) return exact;
     }
-    const prefix = langHint === 'ms' ? 'ms' : 'en';
-    return (
-      voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith('id')) ||
-      voices[0] ||
-      null
-    );
+    if (langHint === 'ms') {
+      return (
+        voices.find((v) => (v.lang || '').toLowerCase() === 'ms-my') ||
+        voices.find(isMalayVoice) ||
+        null
+      );
+    }
+    return voices.find((v) => (v.lang || '').toLowerCase().startsWith('en')) || voices[0] || null;
   }
 
   function speakPhrase(text, langHint) {
@@ -245,7 +279,7 @@
   });
 
   clearBtn.addEventListener('click', async () => {
-    await fetch('/api/clear', { method: 'POST' });
+    if (transport) await transport.clearBoard();
   });
 
   function formatTime(iso) {
@@ -294,32 +328,32 @@
       .join('');
   }
 
-  function connectSSE() {
-    const es = new EventSource('/api/events');
-    es.addEventListener('open', () => {
-      connPill.className = 'status-pill connected';
-      connText.textContent = 'Connected';
+  function connectTransport() {
+    transport = window.QmsTransport.connect({
+      onStatus(connected) {
+        connPill.className = connected ? 'status-pill connected' : 'status-pill disconnected';
+        connText.textContent = connected ? 'Connected' : 'Reconnecting...';
+      },
+      onInit(state) {
+        renderState(state);
+      },
+      onCall(payload) {
+        renderState(payload.state);
+        flashCard(payload.call.counter);
+        enqueueCall(payload.call);
+      },
+      onClear(payload) {
+        renderState(payload.state);
+      },
     });
-    es.addEventListener('init', (e) => {
-      renderState(JSON.parse(e.data));
-    });
-    es.addEventListener('call', (e) => {
-      const payload = JSON.parse(e.data);
-      renderState(payload.state);
-      flashCard(payload.call.counter);
-      enqueueCall(payload.call);
-    });
-    es.addEventListener('clear', (e) => {
-      const payload = JSON.parse(e.data);
-      renderState(payload.state);
-    });
-    es.onerror = () => {
-      connPill.className = 'status-pill disconnected';
-      connText.textContent = 'Reconnecting...';
-    };
   }
 
   async function loadLanInfo() {
+    if (window.QmsTransport.isStaticHost) {
+      const callerUrl = new URL('../', window.location.href).href;
+      lanUrlsEl.innerHTML = `<div>${callerUrl}</div>`;
+      return;
+    }
     try {
       const res = await fetch('/api/info');
       const info = await res.json();
@@ -333,6 +367,6 @@
     }
   }
 
-  connectSSE();
+  connectTransport();
   loadLanInfo();
 })();

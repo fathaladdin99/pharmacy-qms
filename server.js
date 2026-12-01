@@ -84,7 +84,7 @@ function readJsonBody(req) {
 function serveStatic(reqPath, res) {
   let cleanPath = reqPath.split('?')[0];
   if (cleanPath === '/') cleanPath = '/index.html';
-  if (cleanPath === '/host') cleanPath = '/host.html';
+  if (cleanPath === '/host' || cleanPath === '/host/') cleanPath = '/host/index.html';
 
   const filePath = path.normalize(path.join(PUBLIC_DIR, cleanPath));
   if (!filePath.startsWith(PUBLIC_DIR)) {

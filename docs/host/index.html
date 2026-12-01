@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pharmacy QMS — Host Display &amp; Speaker</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="../styles.css" />
 </head>
 <body>
   <header class="topbar">
@@ -17,7 +17,7 @@
         <span class="status-dot"></span>
         <span id="connText">Connecting...</span>
       </div>
-      <a class="nav-link" href="/">Caller Mode</a>
+      <a class="nav-link" href="../">Caller Mode</a>
     </div>
   </header>
 
@@ -95,10 +95,11 @@
           </div>
 
           <div class="field-row">
-            <label for="voiceSelect">Device Voice (TTS)</label>
+            <label for="voiceSelect">Malaysian Voice (TTS)</label>
             <select id="voiceSelect">
-              <option value="">Auto (Best match)</option>
+              <option value="">Auto (Malay Malaysia ms-MY)</option>
             </select>
+            <div id="voiceHint" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;"></div>
           </div>
 
           <div class="field-row">
@@ -115,6 +116,8 @@
     </section>
   </main>
 
-  <script src="/host.js"></script>
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <script src="../qms-transport.js"></script>
+  <script src="../host.js"></script>
 </body>
 </html>

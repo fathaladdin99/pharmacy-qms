@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Pharmacy QMS — Caller</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <header class="topbar">
@@ -17,7 +17,7 @@
         <span class="status-dot"></span>
         <span id="connText">Connecting...</span>
       </div>
-      <a class="nav-link" href="/host">Host Mode</a>
+      <a class="nav-link" href="./host/">Host Mode</a>
     </div>
   </header>
 
@@ -93,6 +93,8 @@
     </section>
   </main>
 
-  <script src="/app.js"></script>
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <script src="./qms-transport.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
