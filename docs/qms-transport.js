@@ -1,5 +1,5 @@
 // Shared QMS transport: uses local Node API when on localhost/LAN,
-// or free public MQTT-over-WebSocket broker when hosted statically (e.g. GitHub Pages).
+// or fast HTTPS + SSE via ntfy.sh (port 443) when hosted statically (e.g. GitHub Pages).
 window.QmsTransport = (() => {
   const isStaticHost =
     window.location.hostname.endsWith('github.io') ||
@@ -8,8 +8,8 @@ window.QmsTransport = (() => {
 
   const DEFAULT_ROOM = 'fathaladdin99-pharmacy-qms-v1';
   const room = new URLSearchParams(window.location.search).get('room') || DEFAULT_ROOM;
-  const TOPIC_CALL = `qms/${room}/call`;
-  const TOPIC_STATE = `qms/${room}/state`;
+  const NTFY_BASE = 'https://ntfy.sh';
+  const TOPIC = `qms-${room}`.replace(/[^a-zA-Z0-9_-]/g, '-');
 
   const emptyState = () => ({
     counters: {
@@ -46,68 +46,91 @@ window.QmsTransport = (() => {
     };
   }
 
-  function createMqttTransport(handlers) {
+  function createCloudTransport(handlers) {
     let state = emptyState();
-    let client = null;
-    let initDelivered = false;
+    const seenIds = new Set();
 
-    function connect() {
-      if (typeof window.mqtt === 'undefined') {
-        handlers.onStatus(false);
-        return;
+    function applyMessagePayload(payload) {
+      if (!payload || typeof payload !== 'object') return null;
+      if (payload.type === 'clear') {
+        state = emptyState();
+        return { kind: 'clear', state };
       }
-
-      client = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
-        clientId: `qms_${Math.random().toString(16).slice(2, 10)}`,
-        clean: true,
-        reconnectPeriod: 3000,
-      });
-
-      client.on('connect', () => {
-        handlers.onStatus(true);
-        client.subscribe([TOPIC_STATE, TOPIC_CALL], { qos: 1 });
-        setTimeout(() => {
-          if (!initDelivered) {
-            initDelivered = true;
-            handlers.onInit(state);
-          }
-        }, 600);
-      });
-
-      client.on('reconnect', () => handlers.onStatus(false));
-      client.on('close', () => handlers.onStatus(false));
-      client.on('offline', () => handlers.onStatus(false));
-
-      client.on('message', (topic, message) => {
-        try {
-          const payload = JSON.parse(message.toString());
-          if (topic === TOPIC_STATE) {
-            state = payload;
-            initDelivered = true;
-            handlers.onInit(state);
-          } else if (topic === TOPIC_CALL) {
-            if (payload.type === 'clear') {
-              state = payload.state;
-              handlers.onClear({ state });
-            } else if (payload.call && payload.state) {
-              state = payload.state;
-              handlers.onCall(payload);
-            }
-          }
-        } catch {
-          // Ignore malformed messages
-        }
-      });
+      if (payload.type === 'call' && payload.call) {
+        const c = payload.call;
+        state.seq = Math.max(state.seq || 0, c.seq || 0) + 1;
+        state.counters[c.counter] = {
+          name: c.counterName,
+          currentNumber: c.number,
+          updatedAt: c.calledAt,
+        };
+        state.history = [c, ...(state.history || [])].slice(0, 15);
+        return { kind: 'call', call: c, state };
+      }
+      return null;
     }
 
-    connect();
+    async function loadRecentState() {
+      try {
+        const res = await fetch(`${NTFY_BASE}/${TOPIC}/json?poll=1&since=12h`);
+        if (res.ok) {
+          const text = await res.text();
+          const lines = text.trim().split('\n').filter(Boolean);
+          for (const line of lines) {
+            try {
+              const envelope = JSON.parse(line);
+              if (envelope.id) seenIds.add(envelope.id);
+              if (envelope.event === 'message' && envelope.message) {
+                applyMessagePayload(JSON.parse(envelope.message));
+              }
+            } catch {
+              // Ignore malformed line
+            }
+          }
+        }
+      } catch {
+        // Proceed with empty state if poll fails
+      }
+      handlers.onInit(state);
+    }
+
+    function connectSSE() {
+      const es = new EventSource(`${NTFY_BASE}/${TOPIC}/sse`);
+
+      es.addEventListener('open', () => {
+        handlers.onStatus(true);
+      });
+
+      es.addEventListener('message', (e) => {
+        try {
+          const envelope = JSON.parse(e.data);
+          if (envelope.id) {
+            if (seenIds.has(envelope.id)) return;
+            seenIds.add(envelope.id);
+          }
+          if (envelope.event !== 'message' || !envelope.message) return;
+          const result = applyMessagePayload(JSON.parse(envelope.message));
+          if (!result) return;
+          if (result.kind === 'clear') {
+            handlers.onClear({ state: result.state });
+          } else if (result.kind === 'call') {
+            handlers.onCall({ call: result.call, state: result.state });
+          }
+        } catch {
+          // Ignore malformed event
+        }
+      });
+
+      es.onerror = () => {
+        handlers.onStatus(false);
+      };
+    }
+
+    loadRecentState().then(connectSSE);
 
     return {
       mode: 'cloud',
       async sendCall(counter, number) {
-        if (!client || !client.connected) {
-          throw new Error('Connecting to cloud... please try again in a moment.');
-        }
         const counterId = Number(counter);
         const cleaned = String(number || '').trim().toUpperCase();
         if (![2, 3].includes(counterId)) throw new Error('Counter must be 2 or 3');
@@ -116,32 +139,28 @@ window.QmsTransport = (() => {
         }
 
         const now = new Date().toISOString();
-        state.seq = (state.seq || 0) + 1;
-        state.counters[counterId] = {
-          name: counterId === 2 ? 'Kaunter 2 Farmasi' : 'Kaunter 3 Farmasi',
-          currentNumber: cleaned,
-          updatedAt: now,
-        };
-
         const callEvent = {
-          seq: state.seq,
+          seq: (state.seq || 0) + 1,
           counter: counterId,
-          counterName: state.counters[counterId].name,
+          counterName: counterId === 2 ? 'Kaunter 2 Farmasi' : 'Kaunter 3 Farmasi',
           number: cleaned,
           calledAt: now,
         };
 
-        state.history = [callEvent, ...(state.history || [])].slice(0, 15);
-
-        client.publish(TOPIC_STATE, JSON.stringify(state), { qos: 1, retain: true });
-        client.publish(TOPIC_CALL, JSON.stringify({ call: callEvent, state }), { qos: 1 });
+        const res = await fetch(`${NTFY_BASE}/${TOPIC}`, {
+          method: 'POST',
+          body: JSON.stringify({ type: 'call', call: callEvent }),
+        });
+        if (!res.ok) {
+          throw new Error('Failed to send call. Check internet connection.');
+        }
         return callEvent;
       },
       async clearBoard() {
-        if (!client || !client.connected) return;
-        state = emptyState();
-        client.publish(TOPIC_STATE, JSON.stringify(state), { qos: 1, retain: true });
-        client.publish(TOPIC_CALL, JSON.stringify({ type: 'clear', state }), { qos: 1 });
+        await fetch(`${NTFY_BASE}/${TOPIC}`, {
+          method: 'POST',
+          body: JSON.stringify({ type: 'clear' }),
+        });
       },
     };
   }
@@ -149,7 +168,7 @@ window.QmsTransport = (() => {
   return {
     isStaticHost,
     connect(handlers) {
-      return isStaticHost ? createMqttTransport(handlers) : createLocalTransport(handlers);
+      return isStaticHost ? createCloudTransport(handlers) : createLocalTransport(handlers);
     },
   };
 })();
