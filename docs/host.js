@@ -21,6 +21,7 @@
   const langSelect = document.getElementById('langSelect');
   const digitModeSelect = document.getElementById('digitModeSelect');
   const repeatSelect = document.getElementById('repeatSelect');
+  const voiceSourceSelect = document.getElementById('voiceSourceSelect');
   const voiceSelect = document.getElementById('voiceSelect');
   const voiceHint = document.getElementById('voiceHint');
   const rateRange = document.getElementById('rateRange');
@@ -32,17 +33,21 @@
   let transport = null;
   const audioQueue = [];
   let isSpeaking = false;
+  const ttsAudio = new Audio();
+  ttsAudio.preload = 'auto';
 
   // Load saved settings
   langSelect.value = localStorage.getItem('qms_lang') || 'ms';
   digitModeSelect.value = localStorage.getItem('qms_digit_mode') || 'digits';
   repeatSelect.value = localStorage.getItem('qms_repeat') || '1';
+  voiceSourceSelect.value = localStorage.getItem('qms_voice_source') || 'cloud';
   rateRange.value = localStorage.getItem('qms_rate') || '0.95';
   rateVal.textContent = rateRange.value;
 
   langSelect.addEventListener('change', () => localStorage.setItem('qms_lang', langSelect.value));
   digitModeSelect.addEventListener('change', () => localStorage.setItem('qms_digit_mode', digitModeSelect.value));
   repeatSelect.addEventListener('change', () => localStorage.setItem('qms_repeat', repeatSelect.value));
+  voiceSourceSelect.addEventListener('change', () => localStorage.setItem('qms_voice_source', voiceSourceSelect.value));
   voiceSelect.addEventListener('change', () => localStorage.setItem('qms_voice', voiceSelect.value));
   rateRange.addEventListener('input', () => {
     rateVal.textContent = rateRange.value;
@@ -204,7 +209,32 @@
     return voices.find((v) => (v.lang || '').toLowerCase().startsWith('en')) || voices[0] || null;
   }
 
-  function speakPhrase(text, langHint) {
+  function speakViaCloudAudio(text, langHint) {
+    return new Promise((resolve, reject) => {
+      const tl = langHint === 'ms' ? 'ms' : 'en';
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${tl}&client=tw-ob&q=${encodeURIComponent(text)}`;
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        ttsAudio.onended = null;
+        ttsAudio.onerror = null;
+        if (ok) resolve();
+        else reject(new Error('Cloud TTS failed'));
+      };
+      ttsAudio.onended = () => done(true);
+      ttsAudio.onerror = () => done(false);
+      ttsAudio.src = url;
+      ttsAudio.playbackRate = Number(rateRange.value) || 0.95;
+      const playPromise = ttsAudio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => done(false));
+      }
+      setTimeout(() => done(true), 12000);
+    });
+  }
+
+  function speakViaDeviceTTS(text, langHint) {
     return new Promise((resolve) => {
       if (!('speechSynthesis' in window)) {
         resolve();
@@ -224,6 +254,18 @@
       utter.onerror = () => resolve();
       window.speechSynthesis.speak(utter);
     });
+  }
+
+  async function speakPhrase(text, langHint) {
+    if (voiceSourceSelect.value === 'cloud') {
+      try {
+        await speakViaCloudAudio(text, langHint);
+        return;
+      } catch {
+        // Fall back to device TTS if cloud audio fails
+      }
+    }
+    await speakViaDeviceTTS(text, langHint);
   }
 
   async function processAudioQueue() {

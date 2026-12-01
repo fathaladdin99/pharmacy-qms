@@ -95,7 +95,15 @@
           </div>
 
           <div class="field-row">
-            <label for="voiceSelect">Malaysian Voice (TTS)</label>
+            <label for="voiceSourceSelect">Voice Engine</label>
+            <select id="voiceSourceSelect">
+              <option value="cloud">Cloud Malay Voice (Recommended for phones)</option>
+              <option value="device">Device Built-in TTS</option>
+            </select>
+          </div>
+
+          <div class="field-row">
+            <label for="voiceSelect">Device Voice (if using Built-in TTS)</label>
             <select id="voiceSelect">
               <option value="">Auto (Malay Malaysia ms-MY)</option>
             </select>
