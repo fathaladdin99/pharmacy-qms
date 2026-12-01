@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pharmacy QMS — Caller</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">Rx</div>
+      <span>Pharmacy QMS</span>
+    </div>
+    <div class="topbar-right">
+      <div id="connPill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="connText">Connecting...</span>
+      </div>
+      <a class="nav-link" href="/host">Host Mode</a>
+    </div>
+  </header>
+
+  <main class="caller-container">
+    <section class="card">
+      <div class="section-label">1. Select Counter</div>
+      <div class="counter-grid">
+        <button type="button" class="counter-btn active" data-counter="2">
+          <span class="c-title">Kaunter 2 Farmasi</span>
+          <span class="c-sub">Counter 2</span>
+        </button>
+        <button type="button" class="counter-btn" data-counter="3">
+          <span class="c-title">Kaunter 3 Farmasi</span>
+          <span class="c-sub">Counter 3</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-label">2. Enter Patient Number</div>
+      <div class="number-input-wrap">
+        <input
+          id="numberInput"
+          class="number-input"
+          type="text"
+          inputmode="text"
+          autocapitalize="characters"
+          maxlength="12"
+          placeholder="A001"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="keypad" aria-label="Number keypad">
+        <button type="button" class="key-btn" data-key="1">1</button>
+        <button type="button" class="key-btn" data-key="2">2</button>
+        <button type="button" class="key-btn" data-key="3">3</button>
+        <button type="button" class="key-btn" data-key="4">4</button>
+        <button type="button" class="key-btn" data-key="5">5</button>
+        <button type="button" class="key-btn" data-key="6">6</button>
+        <button type="button" class="key-btn" data-key="7">7</button>
+        <button type="button" class="key-btn" data-key="8">8</button>
+        <button type="button" class="key-btn" data-key="9">9</button>
+        <button type="button" class="key-btn key-muted" data-action="clear">Clear</button>
+        <button type="button" class="key-btn" data-key="0">0</button>
+        <button type="button" class="key-btn key-muted" data-action="back">⌫</button>
+      </div>
+
+      <button id="callBtn" type="button" class="btn btn-primary">
+        Call Number (Panggil)
+      </button>
+
+      <div class="action-row">
+        <button id="recallBtn" type="button" class="btn btn-secondary">Recall Last</button>
+        <button id="nextBtn" type="button" class="btn btn-secondary">+1 Next</button>
+      </div>
+
+      <div id="toast" class="toast" style="margin-top: 12px;"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-label">Live Counter Status</div>
+      <div class="live-mini">
+        <div class="mini-box">
+          <div class="m-label">Kaunter 2 Farmasi</div>
+          <div id="liveC2" class="m-val">—</div>
+        </div>
+        <div class="mini-box">
+          <div class="m-label">Kaunter 3 Farmasi</div>
+          <div id="liveC3" class="m-val">—</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
