@@ -25,6 +25,7 @@ window.QmsTransport = (() => {
     es.addEventListener('open', () => handlers.onStatus(true));
     es.addEventListener('init', (e) => handlers.onInit(JSON.parse(e.data)));
     es.addEventListener('call', (e) => handlers.onCall(JSON.parse(e.data)));
+    es.addEventListener('ooc', (e) => handlers.onOoc && handlers.onOoc(JSON.parse(e.data)));
     es.addEventListener('clear', (e) => handlers.onClear(JSON.parse(e.data)));
     es.onerror = () => handlers.onStatus(false);
 
@@ -39,6 +40,16 @@ window.QmsTransport = (() => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to call number');
         return data.call;
+      },
+      async sendOoc(counter) {
+        const res = await fetch('/api/ooc', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ counter }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to send OOC');
+        return data.ooc;
       },
       async clearBoard() {
         await fetch('/api/clear', { method: 'POST' });
@@ -55,6 +66,9 @@ window.QmsTransport = (() => {
       if (payload.type === 'clear') {
         state = emptyState();
         return { kind: 'clear', state };
+      }
+      if (payload.type === 'ooc' && payload.ooc) {
+        return { kind: 'ooc', ooc: payload.ooc, state };
       }
       if (payload.type === 'call' && payload.call) {
         const c = payload.call;
@@ -113,6 +127,8 @@ window.QmsTransport = (() => {
           if (!result) return;
           if (result.kind === 'clear') {
             handlers.onClear({ state: result.state });
+          } else if (result.kind === 'ooc') {
+            if (handlers.onOoc) handlers.onOoc({ ooc: result.ooc, state: result.state });
           } else if (result.kind === 'call') {
             handlers.onCall({ call: result.call, state: result.state });
           }
@@ -155,6 +171,23 @@ window.QmsTransport = (() => {
           throw new Error('Failed to send call. Check internet connection.');
         }
         return callEvent;
+      },
+      async sendOoc(counter) {
+        const counterId = Number(counter);
+        if (![2, 3].includes(counterId)) throw new Error('Counter must be 2 or 3');
+        const oocEvent = {
+          counter: counterId,
+          counterName: counterId === 2 ? 'Kaunter 2 Farmasi' : 'Kaunter 3 Farmasi',
+          calledAt: new Date().toISOString(),
+        };
+        const res = await fetch(`${NTFY_BASE}/${TOPIC}`, {
+          method: 'POST',
+          body: JSON.stringify({ type: 'ooc', ooc: oocEvent }),
+        });
+        if (!res.ok) {
+          throw new Error('Failed to send O O C alert. Check internet connection.');
+        }
+        return oocEvent;
       },
       async clearBoard() {
         await fetch(`${NTFY_BASE}/${TOPIC}`, {

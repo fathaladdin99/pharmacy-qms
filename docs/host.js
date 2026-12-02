@@ -171,11 +171,22 @@
   }
 
   function buildUtterances(call) {
-    const numText = formatNumberForSpeech(call.number);
     const lang = langSelect.value;
     const msCounter = call.counter === 2 ? 'Kaunter Dua Farmasi' : 'Kaunter Tiga Farmasi';
     const enCounter = call.counter === 2 ? 'Pharmacy Counter Two' : 'Pharmacy Counter Three';
 
+    if (call.isOoc) {
+      const phrases = [];
+      if (lang === 'ms' || lang === 'both') {
+        phrases.push({ text: `O O C, ${msCounter}.`, langHint: 'ms' });
+      }
+      if (lang === 'en' || lang === 'both') {
+        phrases.push({ text: `O O C, ${enCounter}.`, langHint: 'en' });
+      }
+      return phrases;
+    }
+
+    const numText = formatNumberForSpeech(call.number);
     const phrases = [];
     if (lang === 'ms' || lang === 'both') {
       phrases.push({
@@ -392,6 +403,14 @@
         renderState(payload.state);
         flashCard(payload.call.counter);
         enqueueCall(payload.call);
+      },
+      onOoc(payload) {
+        flashCard(payload.ooc.counter);
+        enqueueCall({
+          counter: payload.ooc.counter,
+          number: 'OOC',
+          isOoc: true,
+        });
       },
       onClear(payload) {
         renderState(payload.state);

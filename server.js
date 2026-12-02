@@ -186,6 +186,27 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === 'POST' && url.pathname === '/api/ooc') {
+    try {
+      const body = await readJsonBody(req);
+      const counterId = Number(body.counter);
+      if (![2, 3].includes(counterId)) {
+        sendJson(res, 400, { error: 'Counter must be 2 or 3' });
+        return;
+      }
+      const oocEvent = {
+        counter: counterId,
+        counterName: state.counters[counterId].name,
+        calledAt: new Date().toISOString(),
+      };
+      broadcastEvent('ooc', { ooc: oocEvent, state });
+      sendJson(res, 200, { ok: true, ooc: oocEvent });
+    } catch (err) {
+      sendJson(res, 400, { error: err.message });
+    }
+    return;
+  }
+
   if (req.method === 'POST' && url.pathname === '/api/clear') {
     state.counters[2].currentNumber = null;
     state.counters[2].updatedAt = null;

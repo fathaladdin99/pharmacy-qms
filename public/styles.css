@@ -181,9 +181,37 @@ body {
   gap: 8px;
 }
 
+.number-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.prefix-toggle {
+  min-width: 64px;
+  border: 2px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  border-radius: 14px;
+  font-size: 1.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.prefix-toggle.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
 .number-input {
-  width: 100%;
-  font-size: 2.5rem;
+  flex: 1;
+  min-width: 0;
+  font-size: 2.4rem;
   font-weight: 800;
   text-align: center;
   letter-spacing: 0.06em;
@@ -193,6 +221,55 @@ body {
   background: var(--surface-alt);
   color: var(--text);
   outline: none;
+}
+
+.quick-next-wrap {
+  margin-top: 10px;
+}
+
+.quick-next-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.quick-next-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.quick-chip {
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--primary-dark);
+  font-weight: 800;
+  font-size: 0.85rem;
+  padding: 10px 4px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.quick-chip:active {
+  background: var(--primary-soft);
+  transform: scale(0.96);
+}
+
+.btn-ooc {
+  background: #dc2626;
+  color: #fff;
+  width: 100%;
+  margin-top: 10px;
+  padding: 13px 16px;
+  font-size: 1rem;
+}
+
+.btn-ooc:hover:not(:disabled) {
+  background: #b91c1c;
 }
 
 .number-input:focus {

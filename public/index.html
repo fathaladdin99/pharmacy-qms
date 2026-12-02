@@ -39,16 +39,26 @@
     <section class="card">
       <div class="section-label">2. Enter Patient Number</div>
       <div class="number-input-wrap">
-        <input
-          id="numberInput"
-          class="number-input"
-          type="text"
-          inputmode="text"
-          autocapitalize="characters"
-          maxlength="12"
-          placeholder="A001"
-          autocomplete="off"
-        />
+        <div class="number-input-row">
+          <button id="fToggleBtn" type="button" class="prefix-toggle active" aria-pressed="true" title="Toggle F prefix">
+            F
+          </button>
+          <input
+            id="numberInput"
+            class="number-input"
+            type="text"
+            inputmode="text"
+            autocapitalize="characters"
+            maxlength="12"
+            placeholder="007"
+            autocomplete="off"
+          />
+        </div>
+      </div>
+
+      <div id="quickNextWrap" class="quick-next-wrap" style="display: none;">
+        <div class="quick-next-label">Next 5 Numbers (Tap to Call)</div>
+        <div id="quickNextGrid" class="quick-next-grid"></div>
       </div>
 
       <div class="keypad" aria-label="Number keypad">
@@ -74,6 +84,10 @@
         <button id="recallBtn" type="button" class="btn btn-secondary">Recall Last</button>
         <button id="nextBtn" type="button" class="btn btn-secondary">+1 Next</button>
       </div>
+
+      <button id="oocBtn" type="button" class="btn btn-ooc">
+        O O C — Need Help (Out Of Control)
+      </button>
 
       <div id="toast" class="toast" style="margin-top: 12px;"></div>
     </section>
