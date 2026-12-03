@@ -178,10 +178,12 @@
     if (call.isOoc) {
       const phrases = [];
       if (lang === 'ms' || lang === 'both') {
-        phrases.push({ text: `O O C, ${msCounter}.`, langHint: 'ms' });
+        phrases.push({ text: 'O, O, C.', langHint: 'ms' });
+        phrases.push({ text: `O, O, C, ${msCounter}.`, langHint: 'ms' });
       }
       if (lang === 'en' || lang === 'both') {
-        phrases.push({ text: `O O C, ${enCounter}.`, langHint: 'en' });
+        phrases.push({ text: 'O, O, C.', langHint: 'en' });
+        phrases.push({ text: `O, O, C, ${enCounter}.`, langHint: 'en' });
       }
       return phrases;
     }
