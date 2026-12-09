@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="referrer" content="no-referrer" />
   <title>Pharmacy QMS — Caller</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -22,6 +23,17 @@
   </header>
 
   <main class="caller-container">
+    <section id="callerAudioBanner" class="audio-banner caller-audio-banner">
+      <div>
+        <h2 id="callerAudioTitle">Host Speaker: Off</h2>
+        <p id="callerAudioDesc">Turn on to announce calls on this phone's Bluetooth speaker while using Caller Mode.</p>
+      </div>
+      <div class="caller-audio-actions">
+        <button id="callerAudioBtn" type="button" class="btn btn-white">Enable Speaker</button>
+        <button id="callerTestAudioBtn" type="button" class="btn btn-white" style="display: none; padding: 10px 12px;">Test</button>
+      </div>
+    </section>
+
     <section class="card">
       <div class="section-label">1. Select Counter</div>
       <div class="counter-grid">
@@ -108,6 +120,7 @@
   </main>
 
   <script src="./qms-transport.js"></script>
+  <script src="./qms-audio.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

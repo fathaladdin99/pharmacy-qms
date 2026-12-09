@@ -13,6 +13,13 @@
   const liveC2 = document.getElementById('liveC2');
   const liveC3 = document.getElementById('liveC3');
   const counterBtns = document.querySelectorAll('.counter-btn');
+  const callerAudioBanner = document.getElementById('callerAudioBanner');
+  const callerAudioTitle = document.getElementById('callerAudioTitle');
+  const callerAudioDesc = document.getElementById('callerAudioDesc');
+  const callerAudioBtn = document.getElementById('callerAudioBtn');
+  const callerTestAudioBtn = document.getElementById('callerTestAudioBtn');
+
+  const audioEngine = window.QmsAudio.createAudioEngine();
 
   let selectedCounter = Number(localStorage.getItem('qms_counter')) || 2;
   if (![2, 3].includes(selectedCounter)) selectedCounter = 2;
@@ -212,6 +219,31 @@
     }
   });
 
+  callerAudioBtn.addEventListener('click', async () => {
+    if (audioEngine.isActive()) {
+      audioEngine.deactivate();
+      callerAudioBanner.classList.remove('active');
+      callerAudioTitle.textContent = 'Host Speaker: Off';
+      callerAudioDesc.textContent = "Turn on to announce calls on this phone's Bluetooth speaker while using Caller Mode.";
+      callerAudioBtn.textContent = 'Enable Speaker';
+      callerTestAudioBtn.style.display = 'none';
+      return;
+    }
+
+    callerAudioBanner.classList.add('active');
+    callerAudioTitle.textContent = 'Host Speaker: Active ✓';
+    callerAudioDesc.textContent = 'All incoming calls (and OOC alerts) will play through your Bluetooth speaker.';
+    callerAudioBtn.textContent = 'Turn Off';
+    callerTestAudioBtn.style.display = 'inline-flex';
+    await audioEngine.activate();
+  });
+
+  callerTestAudioBtn.addEventListener('click', () => {
+    if (audioEngine.isActive()) {
+      audioEngine.enqueue({ counter: selectedCounter, number: 'F007' });
+    }
+  });
+
   function connectTransport() {
     transport = window.QmsTransport.connect({
       onStatus(connected) {
@@ -223,6 +255,14 @@
       },
       onCall(payload) {
         renderLiveState(payload.state);
+        audioEngine.enqueue(payload.call);
+      },
+      onOoc(payload) {
+        audioEngine.enqueue({
+          counter: payload.ooc.counter,
+          number: 'OOC',
+          isOoc: true,
+        });
       },
       onClear(payload) {
         renderLiveState(payload.state);
